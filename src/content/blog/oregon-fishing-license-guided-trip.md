@@ -23,9 +23,9 @@ This guide covers the rules and the 2026 prices. For the river by river breakdow
 
 ## Who needs an Oregon fishing license
 
-Anyone 12 or older needs an Oregon angling license. Kids 12 to 17 can buy the $10 Youth License, which covers angling and shellfish. Children under 12 do not need a standard fishing or shellfish license.
+Anyone 12 or older needs an Oregon angling license. Kids 12 to 17 can buy the $10 Youth License, which covers angling and shellfish. Children under 12 do not need a paid fishing or shellfish license.
 
-Being under 12 does not remove every requirement. Anglers of any age need a Combined Angling Tag when fishing for salmon, steelhead, sturgeon or Pacific halibut. The youth tag is $5.
+Being under 12 does not remove every requirement. For salmon, steelhead, sturgeon or Pacific halibut, kids 11 and under need a free Youth Angling License, and anglers of any age need a Combined Angling Tag for those fish. The youth tag is $5.
 
 ## Which tags and endorsements you might need
 

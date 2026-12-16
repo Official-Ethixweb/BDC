@@ -257,7 +257,7 @@ export default function BookingForm({ trips, email, defaultTrip }: Props) {
           </div>
         </div>
       )}
-      <p className="tp-help tp-help--foot">Minimum 2 guests. A valid Oregon fishing license is required for anglers 12 and older.</p>
+      <p className="tp-help tp-help--foot">Minimum 2 guests. Anglers 12 and older need an Oregon fishing license. For salmon, steelhead and sturgeon, kids 11 and under need a free youth license and a juvenile tag.</p>
     </Form>
   );
 }

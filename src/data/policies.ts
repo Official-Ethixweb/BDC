@@ -16,7 +16,7 @@ export const BOOKING_TERMS = {
 // Regulatory statements, each with its source. Re-check before launch: regulations change every year.
 export const REGULATIONS = {
   license:
-    'An Oregon fishing license is required for anyone aged 12 or older. All anglers (regardless of age) need a valid angling tag and must follow regulations on recording harvest.',
+    'An Oregon fishing license is required for anyone aged 12 or older. For salmon, steelhead, sturgeon and Pacific halibut, kids 11 and under need a free Youth Angling License. All anglers (regardless of age) need a valid angling tag and must follow regulations on recording harvest.',
   columbiaEndorsement:
     'All anglers, regardless of age, must have in possession a valid Columbia River Basin Endorsement when angling for salmon, steelhead and sturgeon in the mainstem Columbia River, and in all rivers and their tributaries that flow into the Columbia River.',
   shellfish: 'Everyone 12 years and older needs a license to harvest shellfish.',

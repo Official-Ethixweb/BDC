@@ -83,7 +83,7 @@ Any sturgeon over 54 inches fork length cannot be removed from the water, even i
 
 ### Do you need a special license just to catch and release a sturgeon?
 
-Yes. The Oregon angling license is required for anglers 12 and older, while the Combined Angling Tag and the Columbia River Basin Endorsement are required for every angler regardless of age, even if you have no plan to keep a fish.
+Yes. The Oregon angling license is required for anglers 12 and older, and kids 11 and under need a free Youth Angling License. The Combined Angling Tag and the Columbia River Basin Endorsement are required for every angler regardless of age, even if you have no plan to keep a fish.
 
 ### Is sturgeon fishing harder than salmon fishing?
 
