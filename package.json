@@ -47,6 +47,7 @@
   "overrides": {
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
-    }
+    },
+    "@emnapi/runtime": "1.11.3"
   }
 }

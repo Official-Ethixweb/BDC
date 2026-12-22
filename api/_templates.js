@@ -108,12 +108,25 @@ Sent by the booking form on ${HOST}.`;
   return { subject, html, text };
 }
 
+// The auto-reply goes to whatever address was typed into the form, so it may carry only fixed text, a plain first
+// name and the visitor's own contact details. Echoing the message, trip, date or a raw name would let anyone send
+// their own words to a stranger from bookings@bestdayscatching.com.
+const FIRST_NAME_RE = /^[A-Za-z\u00C0-\u024F' -]{1,40}$/;
+const firstNameOf = (name) => {
+  const first = String(name || '').trim().split(/\s+/)[0] || '';
+  return FIRST_NAME_RE.test(first) ? first : '';
+};
+const PHONE_RE = /^[0-9+().\-\s]{7,30}$/;
+
 /** Auto-reply to the visitor. Only sent when the form collected an email address. */
 export function confirmEmail(d) {
   const SITE = siteOf(d);
   const LOGO = `${SITE}/icon-512.png`;
   const HOST = hostOf(SITE);
-  const subject = `We have your request, ${d.name}`;
+  const first = firstNameOf(d.name);
+  const phone = d.phone && PHONE_RE.test(d.phone) ? d.phone : '';
+  const reachOn = phone || d.email;
+  const subject = first ? `We have your request, ${first}` : 'We have your request';
   const season = [
     ['Winter steelhead', 'Jan to Apr'], ['Spring &amp; early Chinook', 'Mar to Jul'],
     ['Fall salmon', 'Aug to Nov'], ['American shad', 'Early summer'],
@@ -123,7 +136,7 @@ export function confirmEmail(d) {
       <td align="right" style="padding:7px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#bfe6f2;${i ? 'border-top:1px solid #16304d;' : ''}">${w}</td>
     </tr>`).join('');
 
-  const html = `${head(subject, `Captain Clinton has your request and will call you on ${d.phone || 'the number you gave'} to confirm.`)}
+  const html = `${head(subject, `Captain Clinton has your request and will call you on ${phone || 'the number you gave'} to confirm.`)}
     <tr><td align="center" class="px" style="background-color:#071b33;border-radius:10px 10px 0 0;padding:36px 36px 32px;">
       <img src="${LOGO}" width="104" height="104" alt="BDC Guide Service" style="display:block;border:0;width:104px;height:104px;" />
       <div style="height:16px;line-height:16px;font-size:16px;">&nbsp;</div>
@@ -132,25 +145,17 @@ export function confirmEmail(d) {
       <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#bfe6f2;font-weight:bold;">Oregon &middot; Salmon &middot; Steelhead &middot; Crab</div>
     </td></tr>
     <tr><td class="px" style="background-color:#ffffff;padding:36px 36px 0;">
-      <h1 class="h1" style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:32px;line-height:38px;color:#071b33;font-weight:bold;">Thanks, ${esc(d.name)}.</h1>
+      <h1 class="h1" style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:32px;line-height:38px;color:#071b33;font-weight:bold;">Thanks${first ? `, ${esc(first)}` : ''}.</h1>
       <p style="margin:14px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:27px;color:#2c3a4a;">Your request is in. Captain Clinton reads every one himself and will get back to you to confirm the date, the launch spot and the start time.</p>
       <p style="margin:14px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:27px;color:#2c3a4a;">He is often out on the water, so if you need an answer quickly the phone is always fastest.</p>
     </td></tr>
     <tr><td class="px" style="background-color:#ffffff;padding:28px 36px 0;">
-      <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#55657a;font-weight:bold;">What you asked for</div>
+      <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#55657a;font-weight:bold;">Your request</div>
       <div style="height:12px;line-height:12px;font-size:12px;">&nbsp;</div>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #d3e0ea;border-radius:8px;background-color:#f8fbfd;">
-        ${d.trip ? row('Trip', esc(d.trip), true) : ''}
-        ${d.guests ? row('Guests', esc(d.guests)) : ''}
-        ${row('Preferred date', esc(d.date || 'Flexible, he will suggest the best window'))}
-        ${row('We will reach you on', esc(d.phone || d.email))}
+        ${row('We will reach you on', esc(reachOn))}
       </table>
     </td></tr>
-    ${d.message ? `<tr><td class="px" style="background-color:#ffffff;padding:18px 36px 0;">
-      <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#55657a;font-weight:bold;">What you told us</div>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;"><tr>
-        <td style="padding:16px 18px;background-color:#f8fbfd;border-left:4px solid #0e6f90;border-radius:0 8px 8px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#2c3a4a;">${nl2br(d.message)}</td>
-      </tr></table></td></tr>` : ''}
     <tr><td align="center" class="px btn" style="background-color:#ffffff;padding:30px 36px 6px;">
       <!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${PHONE_HREF}" style="height:52px;v-text-anchor:middle;width:290px;" arcsize="50%" stroke="f" fillcolor="#0e6f90"><w:anchorlock/><center style="color:#ffffff;font-family:Arial,sans-serif;font-size:17px;font-weight:bold;">Call ${PHONE}</center></v:roundrect><![endif]-->
       <!--[if !mso]><!-- -->
@@ -191,17 +196,16 @@ export function confirmEmail(d) {
 
   const text = `BDC GUIDE SERVICE
 
-Thanks, ${d.name}.
+Thanks${first ? `, ${first}` : ''}.
 
 Your request is in. Captain Clinton reads every one himself and will get back
 to you to confirm the date, the launch spot and the start time. If you need an
 answer quickly the phone is always fastest: ${PHONE}.
 
-WHAT YOU ASKED FOR
-------------------
-${d.trip ? `Trip:            ${d.trip}\n` : ''}${d.guests ? `Guests:          ${d.guests}\n` : ''}Preferred date:  ${d.date || 'Flexible'}
-We will reach you on: ${d.phone || d.email}
-${d.message ? `\nWHAT YOU TOLD US\n----------------\n${d.message}\n` : ''}
+YOUR REQUEST
+------------
+We will reach you on: ${reachOn}
+
 THE FISHING YEAR
 ----------------
 Winter steelhead         Jan to Apr

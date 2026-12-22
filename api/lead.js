@@ -18,6 +18,33 @@ const list = (v, fallback = []) =>
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 
+// The only origins email links and the logo may point at. The request's own host header is visitor-controlled
+// (a direct call can send any x-forwarded-host), so it is used only when it is one of these.
+const SITE_HOSTS = ['www.bestdayscatching.com', 'bestdayscatching.com'];
+const CANONICAL_SITE = 'https://www.bestdayscatching.com';
+
+// Every field the forms send is a string. Anything else (a number, object or array from a direct call) is refused
+// up front instead of being coerced into "[object Object]" in the captain's inbox.
+const FIELDS = ['name', 'phone', 'email', 'trip', 'guests', 'date', 'message', 'topics', 'page', 'form', 'title',
+  'bdc_hp', 'company', 'cf-turnstile-response'];
+
+// Best-effort per-IP limit, kept in memory, so it resets whenever the function instance recycles. Enough to stop
+// one source flooding the captain's inbox and the SMTP2GO quota. Vercel sets x-forwarded-for / x-real-ip itself.
+const RATE_LIMIT = 5;
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const hits = new Map();
+function rateLimited(ip) {
+  const now = Date.now();
+  const recent = (hits.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (recent.length >= RATE_LIMIT) { hits.set(ip, recent); return true; }
+  recent.push(now);
+  hits.set(ip, recent);
+  if (hits.size > 5000) {
+    for (const [k, times] of hits) if (times.every((t) => now - t >= RATE_WINDOW_MS)) hits.delete(k);
+  }
+  return false;
+}
+
 // The whole handler has to answer before the platform kills the function, so every network call
 // draws from one shared budget rather than carrying its own fixed timeout. Without this a slow
 // Turnstile check could eat the time the lead email needed, and the lead would be the thing lost.
@@ -71,9 +98,19 @@ export default async function handler(req, res) {
   const started = Date.now();
   const left = () => BUDGET_MS - (Date.now() - started);
 
+  const clientIp = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
+    || String(req.headers['x-real-ip'] || '').trim() || 'unknown';
+  if (clientIp !== 'unknown' && rateLimited(clientIp)) {
+    return res.status(429).json({
+      error: 'Too many requests, please try again later',
+      fallback: { phone: process.env.LEAD_PHONE || '(503) 826-7294' },
+    });
+  }
+
   let d = req.body;
   if (typeof d === 'string') { try { d = JSON.parse(d); } catch { d = null; } }
-  if (!d || typeof d !== 'object') return res.status(400).json({ error: 'Bad request' });
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return res.status(400).json({ error: 'Bad request' });
+  if (FIELDS.some((k) => d[k] != null && typeof d[k] !== 'string')) return res.status(400).json({ error: 'Bad request' });
 
   // Honeypot. The field is named so Chrome will not autofill it: a browser filling a field called "company"
   // used to drop a real person's enquiry with no feedback at all.
@@ -86,8 +123,8 @@ export default async function handler(req, res) {
     form: clip(d.form, 60), title: clip(d.title, 120),
   };
   // Where the lead came from, spelled out: which form, on which page. "/" told the captain nothing.
-  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0];
-  data.site = host ? `https://${host}` : undefined;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].toLowerCase();
+  data.site = SITE_HOSTS.includes(host) ? `https://${host}` : CANONICAL_SITE;
   data.source = [data.form, data.title && `"${data.title}"`, data.page].filter(Boolean).join('  -  ') || undefined;
   if (data.name.length < 2) return res.status(400).json({ error: 'Name is required' });
   if (!data.phone && !data.email) return res.status(400).json({ error: 'A phone number or an email is required' });
@@ -101,8 +138,7 @@ export default async function handler(req, res) {
     try {
       // Cloudflare's documented flow: form-encoded, with a timeout, and three checks on the result.
       const form = new URLSearchParams({ secret, response: token });
-      const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim();
-      if (ip) form.set('remoteip', ip);
+      if (clientIp !== 'unknown') form.set('remoteip', clientIp);
       const v = await fetch(TURNSTILE_VERIFY, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -122,7 +158,9 @@ export default async function handler(req, res) {
         console.warn('lead: turnstile rejected', v['error-codes']);
         return res.status(400).json({ error: 'Security check failed, please try again' });
       }
-      if (v.action && v.action !== 'lead') {
+      // Every widget on the site renders with action 'lead', so a verified token must carry exactly that.
+      // An empty action used to pass, which let a token from an action-less widget be replayed here.
+      if (v.action !== 'lead') {
         console.warn('lead: turnstile action mismatch', v.action);
         return res.status(400).json({ error: 'Security check failed, please try again' });
       }
